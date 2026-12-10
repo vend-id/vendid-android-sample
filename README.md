@@ -1,6 +1,7 @@
 # VendID Passport SDK — Android sample
 
-A complete passport check in your own Android app, in about 200 lines of Kotlin:
+A complete passport check in your own Android app, in one call. The SDK brings its own screens — a how-to video,
+the voice in the phone's language, the code strip, the chip, the face — and hands back the result:
 
 1. **Code strip** — the back camera reads the machine-readable zone (MRZ) through the VendID MRZ API.
 2. **Chip** — the passport on the back of the phone: the SDK reads the chip over NFC with the key from the code strip
@@ -32,8 +33,7 @@ vendidApiKey=vid_your_key_here
 
 The first build downloads the face model (38.7 MB, checksum-checked) into `app/src/main/assets/sface/`.
 
-**4. Run** „Passport check" on the phone: Start → hold the photo page to the camera → place the passport flat on the
-back of the phone → look into the front camera and turn your head as asked.
+**4. Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
 
 ## Use the SDK in your own app
 
@@ -49,22 +49,24 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.vendid:passport-sdk:0.1.0")
+    implementation("com.vendid:passport-sdk:0.2.0")
 }
 ```
 
-Then copy the `downloadFaceModel` task from [`app/build.gradle.kts`](app/build.gradle.kts) (or put
-`face_recognition_sface_2021dec.onnx` into `src/main/assets/sface/` yourself).
+```kotlin
+val verify = registerForActivityResult(VendIdVerify.Contract()) { result ->
+    when (result) {
+        is VendIdVerify.Result.Verified -> …       // result.verdicts: code strip, chip, state signature, face, 18+
+        is VendIdVerify.Result.NotVerified -> …    // the same verdicts, each on its own: which one did not pass
+        VendIdVerify.Result.Cancelled -> …
+        is VendIdVerify.Result.Failed -> …         // result.reason
+    }
+}
+verify.launch(VendIdVerify.Request(apiKey = "vid_…"))
+```
 
-| Step | SDK class | |
-|---|---|---|
-| Code strip | `MrzApi(http, apiKey).read(jpeg)` → `MrzRead.Ok(lines)` | call off the main thread; send only the code-strip band ([`Frames.mrzBand`](app/src/main/java/com/example/passportcheck/Camera.kt)) |
-| Chip key | `chipKeyFromMrz(lines)`, `mrzInfoFromMrz(lines)` | |
-| Chip | `PhoneChip(assets)`: `enable(activity)` in `onResume`, `disable(activity)` in `onPause`, `arm(key, onStart, onProgress, onResult, onError)` → `BacResult` | callbacks arrive on the NFC thread |
-| State signature | `signatureVerdict(result.passiveAuth)` → `VALID` / `INVALID` / `UNKNOWN` | the trust anchors (CSCA) ship inside the SDK |
-| Chip photo | `Dg2FaceDecoder.decode(result.faceBytes)` | JPEG and JPEG 2000 |
-| Face | `FaceCheck(context)`: `arm(chipPhoto)`, `detect(frame)`, `similarity(frame)` | threshold at a false-match rate of 0.1 % |
-| Liveness | `HeadTurnLiveness(side)`: `onSample(…)`, `wantsScore()`, `onScore(…)`, `result` | 15 s; a printed photo or a still on a screen fails |
+Then copy the `downloadFaceModel` task from [`app/build.gradle.kts`](app/build.gradle.kts) (or put
+`face_recognition_sface_2021dec.onnx` into `src/main/assets/sface/` yourself); without it the check ends after the chip.
 
 Everything in [`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied.
 
