@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Downloaded at build time (checksum-pinned), never committed: 38.7 MB.
+app/src/main/assets/sface/
