@@ -33,6 +33,8 @@ vendidApiKey=vid_your_key_here
 
 The check runs on the phone out of the box, no key needed. On first use the SDK downloads its models once (about 114 MB, each checked against its pinned SHA-256) and shows the progress on its first screen.
 
+Progress for your own UI (optional): `VendIdVerify.setProgressListener { p -> }` gets `Progress.ModelDownload(bytesRead, bytesTotal)` and `Progress.Chip(step, percent, resumed)` on the main thread, no personal data. If the passport moves during the chip read, the read continues where it stopped (`resumed = true`).
+
 **4. Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
 
 ## Use the SDK in your own app

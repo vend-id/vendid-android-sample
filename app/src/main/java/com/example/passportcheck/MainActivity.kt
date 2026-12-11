@@ -1,6 +1,7 @@
 package com.example.passportcheck
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Optional: the check's progress for your own UI or logs (main thread, no personal data). The SDK's screens
+        // already show it; here it only goes to Logcat.
+        VendIdVerify.setProgressListener { p ->
+            when (p) {
+                is VendIdVerify.Progress.ModelDownload -> Log.i(TAG, "models ${p.bytesRead / 1_000_000} of ${p.bytesTotal / 1_000_000} MB")
+                is VendIdVerify.Progress.Chip -> Log.i(TAG, "chip ${p.step} ${p.percent} %" + if (p.resumed) " (continuing)" else "")
+            }
+        }
         setContent {
             MaterialTheme {
                 Column(
@@ -48,6 +57,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        VendIdVerify.setProgressListener(null)
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "PassportCheck"
     }
 }
 
