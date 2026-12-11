@@ -12,6 +12,8 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val vendidApiKey: String = localProps.getProperty("vendidApiKey") ?: System.getenv("VENDID_API_KEY") ?: ""
+// Only to test against a model host of your own (`<base>/sha256/<hex>`); empty: VendID's.
+val vendidModelBase: String = localProps.getProperty("vendidModelBase") ?: System.getenv("VENDID_MODEL_BASE") ?: ""
 
 android {
     namespace = "com.example.passportcheck"
@@ -24,6 +26,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "VENDID_API_KEY", "\"$vendidApiKey\"")
+        buildConfigField("String", "VENDID_MODEL_BASE", "\"$vendidModelBase\"")
     }
 
     buildFeatures {

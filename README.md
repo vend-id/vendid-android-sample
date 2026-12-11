@@ -31,7 +31,7 @@ vendidApiKey=vid_your_key_here
 ./gradlew installDebug
 ```
 
-The check runs on the phone out of the box: the code-strip and face models ship inside the SDK. No key needed.
+The check runs on the phone out of the box, no key needed. On first use the SDK downloads its models once (about 114 MB, each checked against its pinned SHA-256) and shows the progress on its first screen.
 
 **4. Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
 
@@ -65,7 +65,7 @@ val verify = registerForActivityResult(VendIdVerify.Contract()) { result ->
 verify.launch(VendIdVerify.Request())   // on the phone, back camera, a USB reader when one is plugged in
 ```
 
-No model setup: the SDK brings its models. `Request(apiKey = "vid_…")` adds the cloud code-strip reader as an option.
+No model setup: the SDK downloads its models on first use. `Request(apiKey = "vid_…")` adds the cloud code-strip reader as an option.
 
 Everything in [`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied.
 
