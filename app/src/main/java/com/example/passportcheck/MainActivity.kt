@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vendid.passport.VendIdVerify
@@ -32,6 +34,14 @@ class MainActivity : ComponentActivity() {
 
     private val verify = registerForActivityResult(VendIdVerify.Contract()) { result = it }
 
+    /**
+     * The VendID API key for the cloud code-strip reader: typed on this screen and kept on the device (plain app
+     * preferences — fine for a sample; in your own app keep it on your server or in encrypted storage), or taken from
+     * `local.properties`. Never logged. With a key, the SDK's start page offers „Cloud".
+     */
+    private val prefs by lazy { getSharedPreferences("vendid", MODE_PRIVATE) }
+    private var apiKey by mutableStateOf("")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Optional: the check's progress for your own UI or logs (main thread, no personal data). The SDK's screens
@@ -42,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 is VendIdVerify.Progress.Chip -> Log.i(TAG, "chip ${p.step} ${p.percent} %" + if (p.resumed) " (continuing)" else "")
             }
         }
+        apiKey = prefs.getString(KEY_API, null) ?: BuildConfig.VENDID_API_KEY
         setContent {
             MaterialTheme {
                 Column(
@@ -49,8 +60,17 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text("Passport check", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it.trim(); prefs.edit().putString(KEY_API, apiKey).apply() },
+                        label = { Text("VendID API key (for Cloud reading)") },
+                        placeholder = { Text("vid_… — optional") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Button(
-                        onClick = { verify.launch(VendIdVerify.Request(modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null })) },
+                        onClick = { verify.launch(VendIdVerify.Request(apiKey = apiKey.ifEmpty { null }, modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null })) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Check a passport") }
                     result?.let { ResultText(it) }
@@ -66,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val TAG = "PassportCheck"
+        const val KEY_API = "api_key"
     }
 }
 

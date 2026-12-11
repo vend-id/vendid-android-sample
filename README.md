@@ -25,6 +25,10 @@ You need Android Studio (or JDK 17 + the Android SDK), an Android phone with NFC
 vendidApiKey=vid_your_key_here
 ```
 
+Or type the key into the field on the app's first screen (kept on the device). With a key, the SDK's start page
+offers **Cloud** next to **On this phone** for the code strip (the app passes it as `VendIdVerify.Request(apiKey = …)`);
+without one, the code strip is read on the phone only.
+
 **3. Build and install** (phone connected with USB debugging):
 
 ```bash
