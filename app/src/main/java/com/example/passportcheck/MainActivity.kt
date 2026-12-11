@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Text("Passport check", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Button(
-                        onClick = { verify.launch(VendIdVerify.Request(apiKey = BuildConfig.VENDID_API_KEY.ifEmpty { null })) },
+                        onClick = { verify.launch(VendIdVerify.Request()) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Check a passport") }
                     result?.let { ResultText(it) }

@@ -17,7 +17,7 @@ Passports and ID cards with a chip (TD3 and TD1). Android 10+ with NFC.
 
 You need Android Studio (or JDK 17 + the Android SDK), an Android phone with NFC, and a passport.
 
-**1. Get your API key** (free for development): https://vend-id.com/sdk → „Start free". It looks like `vid_…`.
+**1. Optional, only for the cloud code-strip reader: get an API key** (free for development): https://vend-id.com/sdk → „Start free". It looks like `vid_…`.
 
 **2. Clone and put the key in** `local.properties` (in the project root, never committed):
 
@@ -31,7 +31,7 @@ vendidApiKey=vid_your_key_here
 ./gradlew installDebug
 ```
 
-The first build downloads the face model (38.7 MB, checksum-checked) into `app/src/main/assets/sface/`.
+The check runs on the phone out of the box: the code-strip and face models ship inside the SDK. No key needed.
 
 **4. Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
 
@@ -62,11 +62,10 @@ val verify = registerForActivityResult(VendIdVerify.Contract()) { result ->
         is VendIdVerify.Result.Failed -> …         // result.reason
     }
 }
-verify.launch(VendIdVerify.Request(apiKey = "vid_…"))
+verify.launch(VendIdVerify.Request())   // on the phone, back camera, a USB reader when one is plugged in
 ```
 
-Then copy the `downloadFaceModel` task from [`app/build.gradle.kts`](app/build.gradle.kts) (or put
-`face_recognition_sface_2021dec.onnx` into `src/main/assets/sface/` yourself); without it the check ends after the chip.
+No model setup: the SDK brings its models. `Request(apiKey = "vid_…")` adds the cloud code-strip reader as an option.
 
 Everything in [`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied.
 

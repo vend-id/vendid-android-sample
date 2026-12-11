@@ -1,5 +1,3 @@
-import java.net.URI
-import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -54,26 +52,3 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 }
 
-// The face model: OpenCV SFace (Apache 2.0), 38.7 MB — downloaded once into the app's assets, checksum-pinned.
-// The SDK reads it from assets/sface/ (it is not inside the SDK so apps that skip the face step stay small).
-val sfaceFile = file("src/main/assets/sface/face_recognition_sface_2021dec.onnx")
-val sfaceSha256 = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
-val sfaceUrl = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
-
-fun sha256(f: File): String =
-    MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
-
-val downloadFaceModel by tasks.registering {
-    outputs.file(sfaceFile)
-    doLast {
-        if (sfaceFile.isFile && sha256(sfaceFile) == sfaceSha256) return@doLast
-        sfaceFile.parentFile.mkdirs()
-        URI(sfaceUrl).toURL().openStream().use { input -> sfaceFile.outputStream().use { input.copyTo(it) } }
-        val got = sha256(sfaceFile)
-        if (got != sfaceSha256) {
-            sfaceFile.delete()
-            throw GradleException("SFace checksum mismatch: got $got, want $sfaceSha256")
-        }
-    }
-}
-tasks.named("preBuild") { dependsOn(downloadFaceModel) }
