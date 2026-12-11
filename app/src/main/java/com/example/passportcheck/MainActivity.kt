@@ -107,13 +107,26 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Every result the SDK can hand back (docs/results.md). Each branch says what your own app should do there. */
 @androidx.compose.runtime.Composable
 private fun ResultText(r: VendIdVerify.Result) {
     when (r) {
+        // Identity passed (code strip, chip, state signature, face, head turn). NOT an age verdict:
+        // an app selling 18+ goods must also require r.verdicts.adult == true.
         is VendIdVerify.Result.Verified -> Verdicts("Verified ✓", r.verdicts)
+        // The run finished but a check did not pass: do not accept. Show which one (the verdicts below)
+        // and offer one more try.
         is VendIdVerify.Result.NotVerified -> Verdicts("Not verified", r.verdicts)
+        // The person left (Back on the SDK's start page). Nothing happened: offer to start again.
         VendIdVerify.Result.Cancelled -> Text("Cancelled")
-        is VendIdVerify.Result.Failed -> Text("Could not finish: ${r.reason}")
+        is VendIdVerify.Result.Failed -> when {
+            // Blank key: no screen opened. Show how to set the key (MainActivity shows the dialog) and fix the build.
+            r.reason == VendIdVerify.MISSING_API_KEY -> Text("No API key — see the dialog")
+            // The SDK's engine failed: log r.reason, offer „Try again"; report it if it repeats.
+            r.reason.startsWith("engine_error:") -> Text("Something went wrong (${r.reason}). Try again.")
+            // A verification-link run could not finish: r.reason is a text for people — show it, never parse it.
+            else -> Text("Could not finish: ${r.reason}")
+        }
     }
 }
 
@@ -124,5 +137,6 @@ private fun Verdicts(title: String, v: VendIdVerify.Verdicts) {
     Text("Chip read: ${v.chipRead} · state signature: ${v.signature}")
     Text("Face: ${v.face}" + (v.liveness?.let { " · liveness: $it" } ?: ""))
     Text("18+: ${v.adult ?: "unknown"}")
+    // A text for people in the run's language: show it, never parse it.
     v.reason?.let { Text("Why: $it") }
 }
