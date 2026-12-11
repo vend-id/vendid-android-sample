@@ -70,7 +70,9 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
-                        onClick = { verify.launch(VendIdVerify.Request(apiKey = apiKey.ifEmpty { null }, modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null })) },
+                        onClick = { verify.launch(VendIdVerify.Request(apiKey = apiKey.ifEmpty { null }, modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null },
+                            // Phone · GPU first; Phone · CPU and Cloud stay on the start page. Timings shown (test build).
+                            reader = VendIdVerify.Choice(VendIdVerify.Reader.DEVICE_GPU), showTimings = true)) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Check a passport") }
                     result?.let { ResultText(it) }
