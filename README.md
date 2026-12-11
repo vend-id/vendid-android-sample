@@ -1,87 +1,60 @@
 # VendID Passport SDK — Android sample
 
-A complete passport check in your own Android app, in about 200 lines of Kotlin:
+A complete passport and ID-card check in your Android app, in one call. The SDK brings its own screens (how-to video,
+voice in 21 languages, code strip, chip, face with head turn) and hands back the verdicts: code strip read, chip read,
+the issuing state's signature, face match, liveness, 18+.
 
-1. **Code strip** — the back camera reads the machine-readable zone (MRZ) through the VendID MRZ API.
-2. **Chip** — the passport on the back of the phone: the SDK reads the chip over NFC with the key from the code strip
-   (BAC or PACE), takes the data and the photo, and checks the **issuing state's signature** (Passive Authentication,
-   ICAO 9303).
-3. **Face** — the front camera: the person turns the head to one side and back (**liveness**), and the face is matched
-   against the **chip photo** (OpenCV SFace).
+## Run it in 5 minutes
 
-The result: name, birth date, document, and three verdicts — state signature, face match (with score), liveness.
-Passports and ID cards with a chip (TD3 and TD1). Android 10+ with NFC.
+You need Android Studio (or JDK 17 + the Android SDK) and an Android 10+ phone with NFC.
 
-## Run it
+1. Get a key (free for development): https://vend-id.com/sdk → „Start free".
+2. Put it in `local.properties` in the project root (git-ignored), or export `VENDID_API_KEY`:
 
-You need Android Studio (or JDK 17 + the Android SDK), an Android phone with NFC, and a passport.
+   ```properties
+   vendid.apiKey=vid_your_key_here
+   ```
 
-**1. Get your API key** (free for development): https://vend-id.com/sdk → „Start free". It looks like `vid_…`.
+3. `./gradlew installDebug`, open „Passport check", tap „Check a passport".
 
-**2. Clone and put the key in** `local.properties` (in the project root, never committed):
+The first start downloads the on-device models once (about 114 MB). Details: [docs/setup-key.md](docs/setup-key.md).
 
-```properties
-vendidApiKey=vid_your_key_here
-```
-
-**3. Build and install** (phone connected with USB debugging):
-
-```bash
-./gradlew installDebug
-```
-
-The first build downloads the face model (38.7 MB, checksum-checked) into `app/src/main/assets/sface/`.
-
-**4. Run** „Passport check" on the phone: Start → hold the photo page to the camera → place the passport flat on the
-back of the phone → look into the front camera and turn your head as asked.
-
-## Use the SDK in your own app
+## Use it in your own app
 
 ```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        maven { url = uri("https://vend-id.github.io/maven") }
+// settings.gradle.kts → dependencyResolutionManagement.repositories
+maven { url = uri("https://vend-id.github.io/maven") }
+
+// app/build.gradle.kts
+implementation("com.vendid:passport-sdk:0.3.0")
+```
+
+```kotlin
+private val verify = registerForActivityResult(VendIdVerify.Contract()) { result ->
+    when (result) {
+        is VendIdVerify.Result.Verified -> …     // identity passed; for 18+ also check result.verdicts.adult
+        is VendIdVerify.Result.NotVerified -> …  // result.verdicts: which check did not pass
+        VendIdVerify.Result.Cancelled -> …
+        is VendIdVerify.Result.Failed -> …       // result.reason, e.g. VendIdVerify.MISSING_API_KEY
     }
 }
 
-// app/build.gradle.kts
-dependencies {
-    implementation("com.vendid:passport-sdk:0.1.0")
-}
+verify.launch(VendIdVerify.Request(apiKey = BuildConfig.VENDID_API_KEY))
 ```
 
-Then copy the `downloadFaceModel` task from [`app/build.gradle.kts`](app/build.gradle.kts) (or put
-`face_recognition_sface_2021dec.onnx` into `src/main/assets/sface/` yourself).
+[`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied. Building with
+an AI agent? Point it at [AGENTS.md](AGENTS.md).
 
-| Step | SDK class | |
-|---|---|---|
-| Code strip | `MrzApi(http, apiKey).read(jpeg)` → `MrzRead.Ok(lines)` | call off the main thread; send only the code-strip band ([`Frames.mrzBand`](app/src/main/java/com/example/passportcheck/Camera.kt)) |
-| Chip key | `chipKeyFromMrz(lines)`, `mrzInfoFromMrz(lines)` | |
-| Chip | `PhoneChip(assets)`: `enable(activity)` in `onResume`, `disable(activity)` in `onPause`, `arm(key, onStart, onProgress, onResult, onError)` → `BacResult` | callbacks arrive on the NFC thread |
-| State signature | `signatureVerdict(result.passiveAuth)` → `VALID` / `INVALID` / `UNKNOWN` | the trust anchors (CSCA) ship inside the SDK |
-| Chip photo | `Dg2FaceDecoder.decode(result.faceBytes)` | JPEG and JPEG 2000 |
-| Face | `FaceCheck(context)`: `arm(chipPhoto)`, `detect(frame)`, `similarity(frame)` | threshold at a false-match rate of 0.1 % |
-| Liveness | `HeadTurnLiveness(side)`: `onSample(…)`, `wantsScore()`, `onScore(…)`, `result` | 15 s; a printed photo or a still on a screen fails |
+## Docs
 
-Everything in [`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied.
-
-## What stays on the phone
-
-The chip is read, its signature checked and the face matched **on the phone**. Only the code-strip band of the camera
-frames goes to the MRZ API (EU server, read in memory and dropped). The chip data, the chip photo and the face never
-leave the phone unless your app sends them.
-
-Your API key is inside the APK, like any key in an app. Keep your key's monthly limit in mind, or put the MRZ call
-behind your own server for production.
+- [docs/results.md](docs/results.md): every result, verdict and error code, and what to do with it
+- [docs/setup-key.md](docs/setup-key.md): the API key
+- [docs/privacy.md](docs/privacy.md): what stays on the phone, what is counted
 
 ## No app of your own? Send a link
 
-If you only need the answer, not an app: create a verification with the API, send the person the link
-`https://vend-id.com/v/<token>` (mail, SMS or QR); the VendID app does the three steps and your server gets a **signed
-result** (JWS) by webhook. See https://vend-id.com/sdk.
+Create a verification with the API and send the person `https://vend-id.com/v/<token>` (mail, SMS or QR); the VendID
+app does the check and your server gets a signed result by webhook. See https://vend-id.com/sdk.
 
 ## Questions
 
