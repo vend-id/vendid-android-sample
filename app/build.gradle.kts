@@ -48,7 +48,7 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
-    implementation("com.vendid:passport-sdk:0.2.1")
+    implementation("com.vendid:passport-sdk:0.3.0")
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")

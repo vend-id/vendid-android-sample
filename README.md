@@ -26,7 +26,7 @@ The first start downloads the on-device models once (about 114 MB). Details: [do
 maven { url = uri("https://vend-id.github.io/maven") }
 
 // app/build.gradle.kts
-implementation("com.vendid:passport-sdk:0.2.1")
+implementation("com.vendid:passport-sdk:0.3.0")
 ```
 
 ```kotlin

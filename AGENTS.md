@@ -39,7 +39,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.vendid:passport-sdk:0.2.1")
+    implementation("com.vendid:passport-sdk:0.3.0")
 }
 ```
 
@@ -168,7 +168,8 @@ Emulator (no NFC, no real passport, no real GPU):
 |---|---|
 | build, launch, the SDK start page, language picker | the chip step (no NFC: the start page says so; a run ends code-strip-only) |
 | missing-key path: blank key → dialog / `MISSING_API_KEY` | reading a real code strip from the virtual camera |
-| Back on the start page → `Cancelled` | Phone · GPU: use Phone · CPU or Cloud on an emulator |
+| Back on the start page → `Cancelled` | Phone · GPU: greyed on an emulator („not available on this phone"); Phone · CPU reads |
+| Phone · CPU scan screen (camera frames are read) | |
 | unit tests of your result handling (`./gradlew :app:testDebugUnitTest`) | |
 
 Real phone checklist (Android 10+, NFC on):
