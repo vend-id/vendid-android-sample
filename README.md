@@ -49,7 +49,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.vendid:passport-sdk:0.2.0")
+    implementation("com.vendid:passport-sdk:0.2.1")
 }
 ```
 
