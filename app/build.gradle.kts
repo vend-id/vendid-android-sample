@@ -6,12 +6,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Your VendID API key (vend-id.com/sdk → "Get your key"): local.properties `vendidApiKey=vid_…`, or the environment
-// variable VENDID_API_KEY. Never commit it.
+// Your VendID API key (vend-id.com/sdk → "Get your key"), required: local.properties `vendid.apiKey=vid_…` (wins), or the
+// environment variable VENDID_API_KEY. local.properties is git-ignored: never commit the key.
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-val vendidApiKey: String = localProps.getProperty("vendidApiKey") ?: System.getenv("VENDID_API_KEY") ?: ""
+val vendidApiKey: String = localProps.getProperty("vendid.apiKey")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("VENDID_API_KEY") ?: ""
 // Only to test against a model host of your own (`<base>/sha256/<hex>`); empty: VendID's.
 val vendidModelBase: String = localProps.getProperty("vendidModelBase") ?: System.getenv("VENDID_MODEL_BASE") ?: ""
 
@@ -46,6 +47,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation("com.vendid:passport-sdk:0.2.1")
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

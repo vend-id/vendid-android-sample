@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,15 +34,19 @@ class MainActivity : ComponentActivity() {
 
     private var result by mutableStateOf<VendIdVerify.Result?>(null)
 
-    private val verify = registerForActivityResult(VendIdVerify.Contract()) { result = it }
+    private val verify = registerForActivityResult(VendIdVerify.Contract()) { r ->
+        result = r
+        ApiKeySetup.dialogFor(r)?.let { dialog = it }
+    }
 
     /**
-     * The VendID API key for the cloud code-strip reader: typed on this screen and kept on the device (plain app
-     * preferences — fine for a sample; in your own app keep it on your server or in encrypted storage), or taken from
-     * `local.properties`. Never logged. With a key, the SDK's start page offers „Cloud".
+     * The VendID API key, required for every check: built in from `local.properties` (`vendid.apiKey`) or the
+     * environment variable VENDID_API_KEY, or typed on this screen and kept on the device (plain app preferences — fine
+     * for a sample; in your own app keep it on your server or in encrypted storage). Never logged.
      */
     private val prefs by lazy { getSharedPreferences("vendid", MODE_PRIVATE) }
     private var apiKey by mutableStateOf("")
+    private var dialog by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,7 +58,8 @@ class MainActivity : ComponentActivity() {
                 is VendIdVerify.Progress.Chip -> Log.i(TAG, "chip ${p.step} ${p.percent} %" + if (p.resumed) " (continuing)" else "")
             }
         }
-        apiKey = prefs.getString(KEY_API, null) ?: BuildConfig.VENDID_API_KEY
+        apiKey = ApiKeySetup.initial(BuildConfig.VENDID_API_KEY, prefs.getString(KEY_API, null))
+        if (!ApiKeySetup.canStart(apiKey)) dialog = ApiKeySetup.MISSING
         setContent {
             MaterialTheme {
                 Column(
@@ -63,19 +70,27 @@ class MainActivity : ComponentActivity() {
                     OutlinedTextField(
                         value = apiKey,
                         onValueChange = { apiKey = it.trim(); prefs.edit().putString(KEY_API, apiKey).apply() },
-                        label = { Text("VendID API key (for Cloud reading)") },
-                        placeholder = { Text("vid_… — optional") },
+                        label = { Text("VendID API key") },
+                        placeholder = { Text("vid_…") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
-                        onClick = { verify.launch(VendIdVerify.Request(apiKey = apiKey.ifEmpty { null }, modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null },
+                        enabled = ApiKeySetup.canStart(apiKey),
+                        onClick = { verify.launch(VendIdVerify.Request(apiKey = apiKey, modelBase = BuildConfig.VENDID_MODEL_BASE.ifEmpty { null },
                             // Phone · GPU first; Phone · CPU and Cloud stay on the start page. Timings shown (test build).
                             reader = VendIdVerify.Choice(VendIdVerify.Reader.DEVICE_GPU), showTimings = true)) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Check a passport") }
                     result?.let { ResultText(it) }
+                    dialog?.let { text ->
+                        AlertDialog(
+                            onDismissRequest = { dialog = null },
+                            confirmButton = { TextButton(onClick = { dialog = null }) { Text("OK") } },
+                            text = { Text(text) },
+                        )
+                    }
                 }
             }
         }

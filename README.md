@@ -17,29 +17,29 @@ Passports and ID cards with a chip (TD3 and TD1). Android 10+ with NFC.
 
 You need Android Studio (or JDK 17 + the Android SDK), an Android phone with NFC, and a passport.
 
-**1. Optional, only for the cloud code-strip reader: get an API key** (free for development): https://vend-id.com/sdk → „Start free". It looks like `vid_…`.
-
-**2. Clone and put the key in** `local.properties` (in the project root, never committed):
+**1. Set your API key** (required; free for development at https://vend-id.com/sdk → „Start free", it looks like `vid_…`):
 
 ```properties
-vendidApiKey=vid_your_key_here
+# local.properties (project root, git-ignored)    — or: export VENDID_API_KEY=vid_your_key_here
+vendid.apiKey=vid_your_key_here
 ```
 
-Or type the key into the field on the app's first screen (kept on the device). With a key, the SDK's start page
-offers **Cloud** next to **On this phone** for the code strip (the app passes it as `VendIdVerify.Request(apiKey = …)`);
-without one, the code strip is read on the phone only.
+**2.** `./gradlew installDebug` — **3.** open „Passport check" and tap „Check a passport". The key field is filled from
+the build; without a key the app says how to set it and „Check a passport" stays off until one is typed in.
 
-**3. Build and install** (phone connected with USB debugging):
+Every run is counted anonymously under your key (the SDK sends no name, number, dates, images or code-strip text).
+
+**Build and install** (phone connected with USB debugging):
 
 ```bash
 ./gradlew installDebug
 ```
 
-The check runs on the phone out of the box, no key needed. On first use the SDK downloads its models once (about 114 MB, each checked against its pinned SHA-256) and shows the progress on its first screen.
+The code strip is read on the phone (GPU or CPU) or in VendID's cloud. On first use the SDK downloads its models once (about 114 MB, each checked against its pinned SHA-256) and shows the progress on its first screen.
 
 Progress for your own UI (optional): `VendIdVerify.setProgressListener { p -> }` gets `Progress.ModelDownload(bytesRead, bytesTotal)` and `Progress.Chip(step, percent, resumed)` on the main thread, no personal data. If the passport moves during the chip read, the read continues where it stopped (`resumed = true`).
 
-**4. Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
+**Run** „Passport check" on the phone: „Check a passport" → the SDK's screens guide through the rest.
 
 ## Use the SDK in your own app
 
@@ -71,7 +71,7 @@ val verify = registerForActivityResult(VendIdVerify.Contract()) { result ->
 verify.launch(VendIdVerify.Request())   // on the phone, back camera, a USB reader when one is plugged in
 ```
 
-No model setup: the SDK downloads its models on first use. `Request(apiKey = "vid_…")` adds the cloud code-strip reader as an option.
+No model setup: the SDK downloads its models on first use. `Request(apiKey = "vid_…")` is required; a blank key comes back as `Result.Failed(VendIdVerify.MISSING_API_KEY)`.
 
 Everything in [`MainActivity.kt`](app/src/main/java/com/example/passportcheck/MainActivity.kt) is meant to be copied.
 
