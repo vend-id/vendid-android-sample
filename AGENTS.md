@@ -39,7 +39,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.vendid:passport-sdk:0.3.0")
+    implementation("com.vendid:passport-sdk:0.3.2")
 }
 ```
 
