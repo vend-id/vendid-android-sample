@@ -186,6 +186,9 @@ Real phone checklist (Android 10+, NFC on):
 ## Never in code
 
 - The API key in source or git (only `local.properties` / env → `BuildConfig`).
+- A key of a company that uses checks by link (`POST /v1/verifications`), anywhere in an app: a key in an APK can be
+  extracted, and every key of such a company reads all its results. Ask the person you build for before you put a key in
+  (`docs/setup-key.md`).
 - Logging or storing names, document numbers, dates or the chip photo; the SDK hands none of them back.
 - Parsing `verdicts.reason` or a link-run `Failed.reason` (texts for people).
 - `analytics = true` (VendID's own app only).

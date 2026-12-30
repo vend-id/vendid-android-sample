@@ -15,6 +15,9 @@ You need Android Studio (or JDK 17 + the Android SDK) and an Android 10+ phone w
    vendid.apiKey=vid_your_key_here
    ```
 
+   A key in an app can be extracted. If your company uses checks by link, its keys read all its results: keep them on
+   your server, never in an app ([docs/setup-key.md](docs/setup-key.md#which-key-may-go-into-an-app)).
+
 3. `./gradlew installDebug`, open „Passport check", tap „Check a passport".
 
 The first start downloads the on-device models once (about 114 MB). Details: [docs/setup-key.md](docs/setup-key.md).

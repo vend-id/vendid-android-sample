@@ -42,7 +42,8 @@ class MainActivity : ComponentActivity() {
     /**
      * The VendID API key, required for every check: built in from `local.properties` (`vendid.apiKey`) or the
      * environment variable VENDID_API_KEY, or typed on this screen and kept on the device (plain app preferences — fine
-     * for a sample; in your own app keep it on your server or in encrypted storage). Never logged.
+     * for a sample). Never logged. A key in an app can be extracted: a key of a company with checks by link never goes
+     * into one, it reads all the company's results (docs/setup-key.md).
      */
     private val prefs by lazy { getSharedPreferences("vendid", MODE_PRIVATE) }
     private var apiKey by mutableStateOf("")
