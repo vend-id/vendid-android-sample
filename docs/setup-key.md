@@ -18,5 +18,14 @@ variable." and „Check a passport" stays off until a key is typed into the fiel
 `Result.Failed(VendIdVerify.MISSING_API_KEY)` and opens no screen.
 
 The key is required for every reader (phone GPU, phone CPU, cloud): each run is counted under it (`docs/privacy.md`),
-and the cloud reader reads with it. A key inside an APK can be extracted, like any key in an app; it only counts and
-reads, it cannot see results.
+and the cloud reader reads with it.
+
+## Which key may go into an app
+
+A key inside an APK can be extracted, like any key in an app. **Does your company use checks by link
+(`POST /v1/verifications`)? Then never put one of its keys into an app.** Every key of such a company reads the results
+of all the company's checks that we still hold, names and birth dates included, also a key you use for the SDK alone.
+Keep those keys on your server and write to us before you publish an app with the SDK: hello@vend-id.com. A key of a
+company without checks by link counts runs and reads code strips; there are no results it could open.
+
+Was such a key in an app you gave out? Tell us at once, we block it and issue a new one.
